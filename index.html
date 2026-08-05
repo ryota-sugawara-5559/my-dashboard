@@ -278,7 +278,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 17</p>
+  <p class="version-tag">Dashboard 18</p>
 </div>
 
 <script>
@@ -482,10 +482,19 @@ function marketRowHtml(label, price, diff){
 async function fetchYahooQuote(symbol){
   const json = await proxyFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`);
   const data = JSON.parse(json);
-  const meta = data?.chart?.result?.[0]?.meta;
+  const result = data?.chart?.result?.[0];
+  const meta = result?.meta;
   const price = meta?.regularMarketPrice;
-  const prevClose = meta?.chartPreviousClose ?? meta?.previousClose;
   if(price == null) throw new Error('no price for ' + symbol);
+
+  let prevClose = null;
+  const closes = result?.indicators?.quote?.[0]?.close;
+  if(Array.isArray(closes)){
+    const valid = closes.filter(c => c != null);
+    if(valid.length >= 2) prevClose = valid[valid.length - 2];
+  }
+  if(prevClose == null) prevClose = meta?.chartPreviousClose ?? meta?.previousClose ?? null;
+
   return { price, diff: prevClose != null ? price - prevClose : null };
 }
 
