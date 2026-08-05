@@ -28,16 +28,15 @@
     --muted:#6B6A63;
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;}
+  html{overflow-x:hidden;}
+  html,body{margin:0;padding:0;width:100%;}
   body{
     background:var(--paper);
     font-family:'Noto Sans JP',sans-serif;
     color:var(--text);
-    display:flex;
-    justify-content:center;
     overflow-x:hidden;
   }
-  .wrap{width:100%;max-width:1180px;padding:28px 20px 48px;}
+  .wrap{width:100%;max-width:1180px;margin-left:auto;margin-right:auto;padding:28px 20px 48px;}
 
   .header{position:relative;padding:6px 4px 22px;}
   .branch{width:100%;height:64px;display:block;}
@@ -113,10 +112,12 @@
     margin-top:2px;
   }
 
-  .weather-card{background:var(--sakura-bg);text-align:center;}
-  .weather-card .card-eyebrow{justify-content:center;}
-  .weather-icon{width:56px;height:56px;color:var(--sakura);}
-  .weather-temp{font-family:'Shippori Mincho',serif;font-size:28px;font-weight:700;color:var(--ink);margin-top:4px;}
+  .weather-card{background:var(--sakura-bg);}
+  .weather-card .card-eyebrow{justify-content:center;text-align:center;}
+  .weather-body{display:flex;align-items:center;justify-content:center;gap:18px;}
+  .weather-icon{width:64px;height:64px;color:var(--sakura);flex-shrink:0;}
+  .weather-text{text-align:left;}
+  .weather-temp{font-family:'Shippori Mincho',serif;font-size:32px;font-weight:700;color:var(--ink);}
   .weather-sub{font-size:13px;color:var(--ink-soft);margin-top:2px;}
 
   .events-card{background:var(--moss-bg);}
@@ -238,9 +239,13 @@
 
       <div class="card weather-card">
         <p class="card-eyebrow">角館の天気</p>
-        <svg class="weather-icon" id="weather-icon"><use href="#ic-sun"></use></svg>
-        <div class="weather-temp" id="weather-temp">--℃</div>
-        <div class="weather-sub" id="weather-sub">湿度 --%</div>
+        <div class="weather-body">
+          <svg class="weather-icon" id="weather-icon"><use href="#ic-sun"></use></svg>
+          <div class="weather-text">
+            <div class="weather-temp" id="weather-temp">--℃</div>
+            <div class="weather-sub" id="weather-sub">湿度 --%</div>
+          </div>
+        </div>
       </div>
 
       <div class="card events-card">
@@ -417,7 +422,9 @@ async function fetchNationalNews(){
     const url = 'https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja';
     const items = await fetchRss(url);
     const cutoff = Date.now() - HOURS_48;
-    const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), new Set()).slice(0,8);
+    const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), new Set())
+      .sort((a,b)=>b.pubDate - a.pubDate)
+      .slice(0,8);
     if(fresh.length) renderNewsList('national-news', fresh);
     else document.getElementById('national-news').innerHTML = '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
   }catch(e){
@@ -434,18 +441,16 @@ async function fetchAkitaNews(){
   const collected = [];
   try{
     for(const q of queries){
-      if(collected.length >= 8) break;
       const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:2d')}&hl=ja&gl=JP&ceid=JP:ja`;
       try{
         const items = await fetchRss(url);
         const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), seen);
-        for(const it of fresh){
-          if(collected.length >= 8) break;
-          collected.push(it);
-        }
+        collected.push(...fresh);
       }catch(e){ console.error('akita query failed:', q, e); }
     }
-    if(collected.length) renderNewsList('local-news', collected);
+    collected.sort((a,b)=>b.pubDate - a.pubDate);
+    const top = collected.slice(0,8);
+    if(top.length) renderNewsList('local-news', top);
     else document.getElementById('local-news').innerHTML = '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
     const now = jstNow();
     document.getElementById('news-updated').textContent =
