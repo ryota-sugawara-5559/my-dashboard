@@ -28,14 +28,16 @@
     --muted:#6B6A63;
   }
   *{box-sizing:border-box;}
+  html,body{margin:0;}
   body{
-    margin:0;
     background:var(--paper);
     font-family:'Noto Sans JP',sans-serif;
     color:var(--text);
-    padding:28px 20px 48px;
+    display:flex;
+    justify-content:center;
+    overflow-x:hidden;
   }
-  .wrap{max-width:1180px;margin:0 auto;}
+  .wrap{width:100%;max-width:1180px;padding:28px 20px 48px;}
 
   .header{position:relative;padding:6px 4px 22px;}
   .branch{width:100%;height:64px;display:block;}
@@ -187,12 +189,12 @@
   .hour-row.future{color:var(--ink);font-weight:500;}
   .hour-row svg{width:18px;height:18px;flex-shrink:0;color:var(--sakura);}
   .hour-row.future svg{color:var(--gold);}
-  .hour-row .temp{width:40px;}
-  .hour-row .t{margin-left:auto;}
+  .hour-row .t{width:44px;}
+  .hour-row .temp{margin-left:auto;}
   .day-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-top:0.5px solid var(--line);margin-top:4px;color:var(--ink);}
   .day-row svg{width:20px;height:20px;color:var(--sakura);}
-  .day-row .temps{width:70px;color:var(--ink-soft);}
-  .day-row .d{margin-left:auto;font-weight:500;}
+  .day-row .d{width:60px;font-weight:500;}
+  .day-row .temps{margin-left:auto;color:var(--ink-soft);}
 
   .loading,.error-msg{font-size:13px;color:var(--muted);padding:8px 0;}
   .error-msg{color:var(--sakura);}
@@ -300,6 +302,7 @@ function updateClock(){
 }
 updateClock();
 setInterval(updateClock, 1000);
+setInterval(()=>location.reload(), 3*60*1000);
 
 async function fetchWeather(){
   try{
@@ -322,7 +325,7 @@ async function fetchWeather(){
       const h = parseInt(t.slice(11,13),10);
       if(h % 3 !== 0) return;
       const future = h >= curHour;
-      hourlyHtml += `<div class="hour-row ${future?'future':''}"><svg><use href="#${iconFor(data.hourly.weather_code[i])}"></use></svg><span class="temp">${Math.round(data.hourly.temperature_2m[i])}℃</span><span class="t">${String(h).padStart(2,'0')}:00</span></div>`;
+      hourlyHtml += `<div class="hour-row ${future?'future':''}"><svg><use href="#${iconFor(data.hourly.weather_code[i])}"></use></svg><span class="t">${String(h).padStart(2,'0')}:00</span><span class="temp">${Math.round(data.hourly.temperature_2m[i])}℃</span></div>`;
     });
     document.getElementById('hourly-forecast').innerHTML = hourlyHtml;
 
@@ -331,7 +334,7 @@ async function fetchWeather(){
     for(let d=1; d<data.daily.time.length; d++){
       const dt = new Date(data.daily.time[d]+'T00:00:00');
       const label = `${dt.getMonth()+1}/${dt.getDate()}(${dayNames[dt.getDay()]})`;
-      dailyHtml += `<div class="day-row"><svg><use href="#${iconFor(data.daily.weather_code[d])}"></use></svg><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span><span class="d">${label}</span></div>`;
+      dailyHtml += `<div class="day-row"><svg><use href="#${iconFor(data.daily.weather_code[d])}"></use></svg><span class="d">${label}</span><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span></div>`;
     }
     document.getElementById('daily-forecast').innerHTML = dailyHtml;
   }catch(e){
