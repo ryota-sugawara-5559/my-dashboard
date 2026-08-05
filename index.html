@@ -278,7 +278,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 16</p>
+  <p class="version-tag">Dashboard 17</p>
 </div>
 
 <script>
@@ -385,7 +385,7 @@ function esc(s){
 
 function formatNewsDate(d){
   const p = n => String(n).padStart(2,'0');
-  return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`;
+  return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function renderNewsList(containerId, items){
