@@ -58,7 +58,7 @@
 
   .grid{
     display:grid;
-    grid-template-columns:2fr 1fr;
+    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
     grid-template-areas:
       "top top"
       "national market"
@@ -69,7 +69,7 @@
     .grid{grid-template-columns:1fr;grid-template-areas:"top" "national" "local" "market" "forecast";}
   }
 
-  .top-row{grid-area:top;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .top-row{grid-area:top;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
   @media (max-width:640px){.top-row{grid-template-columns:1fr;}}
 
   .card{
@@ -200,6 +200,7 @@
   .loading,.error-msg{font-size:13px;color:var(--muted);padding:8px 0;}
   .error-msg{color:var(--sakura);}
   .updated{font-size:11px;color:var(--muted);margin-top:10px;text-align:right;}
+  .version-tag{font-size:11px;color:var(--muted);text-align:center;margin:20px 0 0;opacity:0.7;}
 </style>
 </head>
 <body>
@@ -276,6 +277,8 @@
       <div id="daily-forecast"></div>
     </div>
   </div>
+
+  <p class="version-tag">Dashboard 16</p>
 </div>
 
 <script>
@@ -491,7 +494,7 @@ async function fetchMarket(){
 
   const items = [
     { label:'日経平均', symbol:'^N225' },
-    { label:'インスペック(6656)', symbol:'6656.T' },
+    { label:'インスペック', symbol:'6656.T' },
     { label:'ドル/円', symbol:'JPY=X' },
     { label:'ユーロ/円', symbol:'EURJPY=X' },
     { label:'人民元/円', symbol:'CNYJPY=X' },
