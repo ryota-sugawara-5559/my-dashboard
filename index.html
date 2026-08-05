@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>たぎつせ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E2A4A;
+    --ink-soft:#48547A;
+    --paper:#F3EEE2;
+    --card:#FBF8F1;
+    --line:rgba(30,42,74,0.14);
+    --sakura:#B9647F;
+    --sakura-bg:#F5E6EA;
+    --gold:#A8792F;
+    --gold-bg:#F3E9D6;
+    --moss:#546A3C;
+    --moss-bg:#E7EEDD;
+    --indigo-bg:#E4E9F2;
+    --text:#23262B;
+    --muted:#6B6A63;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    font-family:'Noto Sans JP',sans-serif;
+    color:var(--text);
+    padding:28px 20px 48px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  .header{position:relative;padding:6px 4px 22px;}
+  .branch{width:100%;height:64px;display:block;}
+  .titlebar{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:6px;}
+  .titlebar h1{
+    font-family:'Shippori Mincho',serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0;
+    color:var(--ink);
+    letter-spacing:.04em;
+  }
+  .titlebar .place{
+    font-family:'Shippori Mincho',serif;
+    font-size:13px;
+    color:var(--sakura);
+    letter-spacing:.12em;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    grid-template-areas:
+      "top top"
+      "national market"
+      "local forecast";
+    gap:16px;
+  }
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr;grid-template-areas:"top" "national" "local" "market" "forecast";}
+  }
+
+  .top-row{grid-area:top;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media (max-width:640px){.top-row{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--card);
+    border-radius:6px;
+    border:0.5px solid var(--line);
+    padding:18px 20px;
+    animation:fadeIn .5s ease both;
+  }
+  @media (prefers-reduced-motion:reduce){.card{animation:none;}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .card-eyebrow{
+    font-size:12px;
+    letter-spacing:.14em;
+    color:var(--muted);
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  .clock-card{
+    background:var(--indigo-bg);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    min-height:132px;
+  }
+  .clock-date{font-size:15px;color:var(--ink-soft);font-weight:500;}
+  .clock-time{
+    font-family:'Shippori Mincho',serif;
+    font-size:42px;
+    font-weight:700;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;
+    margin-top:2px;
+  }
+
+  .weather-card{background:var(--sakura-bg);text-align:center;}
+  .weather-card .card-eyebrow{justify-content:center;}
+  .weather-icon{width:56px;height:56px;color:var(--sakura);}
+  .weather-temp{font-family:'Shippori Mincho',serif;font-size:28px;font-weight:700;color:var(--ink);margin-top:4px;}
+  .weather-sub{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+
+  .events-card{background:var(--moss-bg);}
+  .events-list{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.9;color:var(--ink);}
+  .events-list li::before{content:"◆ ";color:var(--moss);}
+
+  .news-card{grid-area:national;}
+  .news-card.local{grid-area:local;}
+  .news-card h2{
+    font-family:'Shippori Mincho',serif;
+    font-size:16px;
+    margin:0 0 12px;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .news-list{list-style:none;margin:0;padding:0;font-size:14px;line-height:2;}
+  .news-list li{border-bottom:0.5px dashed var(--line);padding:6px 0;}
+  .news-list li:last-child{border-bottom:none;}
+  .news-list li::before{content:"➤ ";color:var(--sakura);}
+  .news-card.local .news-list li::before{color:var(--moss);}
+
+  .refresh-btn{
+    border:0.5px solid var(--line);
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:'Noto Sans JP',sans-serif;
+    font-size:12px;
+    padding:5px 10px;
+    border-radius:4px;
+    cursor:pointer;
+  }
+  .refresh-btn:hover{background:var(--paper);}
+  .refresh-btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  .market-card{grid-area:market;background:var(--gold-bg);border-left:3px solid var(--gold);border-radius:0 6px 6px 0;}
+  .market-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:0.5px solid var(--line);font-variant-numeric:tabular-nums;}
+  .market-row:last-child{border-bottom:none;}
+  .market-row .label{color:var(--ink-soft);}
+  .market-row .value{font-weight:500;color:var(--ink);}
+
+  .forecast-card{grid-area:forecast;}
+  .hour-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:4px 0;color:var(--muted);}
+  .hour-row.future{color:var(--ink);font-weight:500;}
+  .hour-row svg{width:18px;height:18px;flex-shrink:0;color:var(--sakura);}
+  .hour-row.future svg{color:var(--gold);}
+  .hour-row .temp{width:40px;}
+  .hour-row .t{margin-left:auto;}
+  .day-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-top:0.5px solid var(--line);margin-top:4px;color:var(--ink);}
+  .day-row svg{width:20px;height:20px;color:var(--sakura);}
+  .day-row .temps{width:70px;color:var(--ink-soft);}
+  .day-row .d{margin-left:auto;font-weight:500;}
+
+  .loading,.error-msg{font-size:13px;color:var(--muted);padding:8px 0;}
+  .error-msg{color:var(--sakura);}
+  .updated{font-size:11px;color:var(--muted);margin-top:10px;text-align:right;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <svg style="display:none">
+    <symbol id="ic-sun" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="currentColor"/><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="20" y1="3" x2="20" y2="8"/><line x1="20" y1="32" x2="20" y2="37"/><line x1="3" y1="20" x2="8" y2="20"/><line x1="32" y1="20" x2="37" y2="20"/><line x1="8.3" y1="8.3" x2="11.7" y2="11.7"/><line x1="28.3" y1="28.3" x2="31.7" y2="31.7"/><line x1="8.3" y1="31.7" x2="11.7" y2="28.3"/><line x1="28.3" y1="11.7" x2="31.7" y2="8.3"/></g></symbol>
+    <symbol id="ic-cloud" viewBox="0 0 40 40"><path d="M11 30c-4.4 0-8-3.4-8-7.7 0-3.9 2.9-7.1 6.7-7.7 1-4.9 5.5-8.6 10.8-8.6 5.4 0 9.9 3.9 10.6 9 3.8 0.6 6.7 3.8 6.7 7.6 0 4.3-3.6 7.4-8 7.4H11z" fill="currentColor"/></symbol>
+    <symbol id="ic-sun-cloud" viewBox="0 0 40 40"><g><circle cx="13" cy="12" r="6" fill="currentColor" opacity=".55"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"><line x1="13" y1="1.5" x2="13" y2="4.5"/><line x1="4.5" y1="12" x2="1.5" y2="12"/><line x1="6.6" y1="5.6" x2="4.6" y2="3.6"/></g></g><path d="M13 33c-4.4 0-8-3.4-8-7.7 0-3.9 2.9-7.1 6.7-7.7 1-4.9 5.5-8.6 10.8-8.6 5.4 0 9.9 3.9 10.6 9 3.8 0.6 6.7 3.8 6.7 7.6 0 4.3-3.6 7.4-8 7.4H13z" fill="currentColor"/></symbol>
+    <symbol id="ic-rain" viewBox="0 0 40 40"><path d="M9 24c-3.9 0-7-3-7-6.8 0-3.4 2.6-6.3 5.9-6.8 0.9-4.3 4.9-7.6 9.6-7.6 4.8 0 8.8 3.5 9.4 8 3.4 0.5 6 3.4 6 6.7 0 3.8-3.2 6.5-7 6.5H9z" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="29" x2="9" y2="35"/><line x1="20" y1="29" x2="17" y2="35"/><line x1="28" y1="29" x2="25" y2="35"/></g></symbol>
+    <symbol id="ic-snow" viewBox="0 0 40 40"><path d="M9 22c-3.9 0-7-3-7-6.8 0-3.4 2.6-6.3 5.9-6.8 0.9-4.3 4.9-7.6 9.6-7.6 4.8 0 8.8 3.5 9.4 8 3.4 0.5 6 3.4 6 6.7 0 3.8-3.2 6.5-7 6.5H9z" fill="currentColor"/><g fill="currentColor"><circle cx="12" cy="31" r="2"/><circle cx="20" cy="34" r="2"/><circle cx="28" cy="31" r="2"/></g></symbol>
+    <symbol id="ic-thunder" viewBox="0 0 40 40"><path d="M9 20c-3.9 0-7-3-7-6.8 0-3.4 2.6-6.3 5.9-6.8 0.9-4.3 4.9-7.6 9.6-7.6 4.8 0 8.8 3.5 9.4 8 3.4 0.5 6 3.4 6 6.7 0 3.8-3.2 6.5-7 6.5H9z" fill="currentColor"/><path d="M21 22l-7 11h5l-2 8 8-12h-5z" fill="currentColor"/></symbol>
+    <symbol id="ic-fog" viewBox="0 0 40 40"><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="14" x2="35" y2="14"/><line x1="5" y1="22" x2="35" y2="22"/><line x1="5" y1="30" x2="35" y2="30"/></g></symbol>
+  </svg>
+
+  <header class="header">
+    <svg class="branch" viewBox="0 0 1000 60" preserveAspectRatio="none">
+      <path d="M0 8 C 200 40, 380 -8, 560 18 S 820 6, 1000 30" fill="none" stroke="var(--ink-soft)" stroke-width="1.4" opacity="0.5"/>
+      <g fill="var(--sakura)" opacity="0.85">
+        <circle cx="120" cy="18" r="4"/><circle cx="132" cy="24" r="3"/><circle cx="108" cy="26" r="3"/>
+        <circle cx="360" cy="6" r="3.5"/><circle cx="372" cy="12" r="3"/>
+        <circle cx="600" cy="22" r="4"/><circle cx="612" cy="14" r="3"/><circle cx="590" cy="30" r="3"/>
+        <circle cx="850" cy="14" r="3.5"/><circle cx="862" cy="22" r="3"/><circle cx="838" cy="10" r="3"/>
+      </g>
+    </svg>
+    <div class="titlebar">
+      <h1>たぎつせ</h1>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="top-row">
+      <div class="card clock-card">
+        <div class="clock-date" id="clock-date">-</div>
+        <div class="clock-time" id="clock-time">--:--</div>
+      </div>
+
+      <div class="card weather-card">
+        <p class="card-eyebrow">角館の天気</p>
+        <svg class="weather-icon" id="weather-icon"><use href="#ic-sun"></use></svg>
+        <div class="weather-temp" id="weather-temp">--℃</div>
+        <div class="weather-sub" id="weather-sub">湿度 --%</div>
+      </div>
+
+      <div class="card events-card">
+        <p class="card-eyebrow">今日は何の日</p>
+        <ul class="events-list" id="events-list"><li>取得中…</li></ul>
+      </div>
+    </div>
+
+    <div class="card news-card">
+      <h2>全国のニュース <button class="refresh-btn" id="refresh-btn" aria-label="ニュースを更新"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg> 更新</button></h2>
+      <div id="national-news"><p class="loading">取得中…</p></div>
+    </div>
+
+    <div class="card news-card local">
+      <h2>秋田のニュース</h2>
+      <div id="local-news"><p class="loading">取得中…</p></div>
+      <p class="updated" id="news-updated"></p>
+    </div>
+
+    <div class="card market-card">
+      <p class="card-eyebrow">市況</p>
+      <div id="market-data"><p class="loading">取得中…</p></div>
+    </div>
+
+    <div class="card forecast-card">
+      <p class="card-eyebrow">今日〜3日間の天気</p>
+      <div id="hourly-forecast"></div>
+      <div id="daily-forecast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LAT = 39.5975, LON = 140.5622;
+
+const iconMap = {
+  0:'ic-sun', 1:'ic-sun-cloud', 2:'ic-sun-cloud', 3:'ic-cloud',
+  45:'ic-fog', 48:'ic-fog',
+  51:'ic-rain',53:'ic-rain',55:'ic-rain',56:'ic-rain',57:'ic-rain',
+  61:'ic-rain',63:'ic-rain',65:'ic-rain',66:'ic-rain',67:'ic-rain',
+  71:'ic-snow',73:'ic-snow',75:'ic-snow',77:'ic-snow',
+  80:'ic-rain',81:'ic-rain',82:'ic-rain',
+  85:'ic-snow',86:'ic-snow',
+  95:'ic-thunder',96:'ic-thunder',99:'ic-thunder'
+};
+function iconFor(code){ return iconMap[code] || 'ic-cloud'; }
+
+function jstNow(){
+  return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Tokyo'}));
+}
+
+function updateClock(){
+  const now = jstNow();
+  const days = ['日','月','火','水','木','金','土'];
+  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日(${days[now.getDay()]})`;
+  const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('clock-date').textContent = dateStr;
+  document.getElementById('clock-time').textContent = timeStr;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+async function fetchWeather(){
+  try{
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=3`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    const cur = data.current;
+    document.getElementById('weather-icon').innerHTML = `<use href="#${iconFor(cur.weather_code)}"></use>`;
+    document.getElementById('weather-temp').textContent = `${Math.round(cur.temperature_2m)}℃`;
+    document.getElementById('weather-sub').textContent = `湿度 ${Math.round(cur.relative_humidity_2m)}%`;
+
+    const nowJst = jstNow();
+    const todayStr = data.daily.time[0];
+    const curHour = nowJst.getHours();
+
+    let hourlyHtml = '';
+    data.hourly.time.forEach((t,i)=>{
+      if(!t.startsWith(todayStr)) return;
+      const h = parseInt(t.slice(11,13),10);
+      if(h % 3 !== 0) return;
+      const future = h >= curHour;
+      hourlyHtml += `<div class="hour-row ${future?'future':''}"><svg><use href="#${iconFor(data.hourly.weather_code[i])}"></use></svg><span class="temp">${Math.round(data.hourly.temperature_2m[i])}℃</span><span class="t">${String(h).padStart(2,'0')}:00</span></div>`;
+    });
+    document.getElementById('hourly-forecast').innerHTML = hourlyHtml;
+
+    const dayNames = ['日','月','火','水','木','金','土'];
+    let dailyHtml = '';
+    for(let d=1; d<data.daily.time.length; d++){
+      const dt = new Date(data.daily.time[d]+'T00:00:00');
+      const label = `${dt.getMonth()+1}/${dt.getDate()}(${dayNames[dt.getDay()]})`;
+      dailyHtml += `<div class="day-row"><svg><use href="#${iconFor(data.daily.weather_code[d])}"></use></svg><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span><span class="d">${label}</span></div>`;
+    }
+    document.getElementById('daily-forecast').innerHTML = dailyHtml;
+  }catch(e){
+    console.error(e);
+    document.getElementById('weather-sub').textContent = '天気を取得できませんでした';
+  }
+}
+fetchWeather();
+setInterval(fetchWeather, 10*60*1000);
+
+const HOURS_48 = 48*60*60*1000;
+
+async function proxyFetch(targetUrl){
+  const builders = [
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+  ];
+  let lastErr;
+  for(const build of builders){
+    try{
+      const res = await fetch(build(targetUrl));
+      if(!res.ok) throw new Error('status '+res.status);
+      const text = await res.text();
+      if(!text) throw new Error('empty body');
+      return text;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('proxy failed');
+}
+
+function stripSource(title){
+  return title.replace(/\s-\s[^-]+$/, '').trim();
+}
+
+async function fetchRss(url){
+  const xmlText = await proxyFetch(url);
+  const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
+  if(xml.querySelector('parsererror')) throw new Error('XML parse error');
+  return Array.from(xml.querySelectorAll('item')).map(it=>{
+    const title = (it.querySelector('title')?.textContent || '').trim();
+    const pubDateStr = it.querySelector('pubDate')?.textContent || '';
+    return { title: stripSource(title), pubDate: pubDateStr ? new Date(pubDateStr) : null };
+  });
+}
+
+function dedupe(items, seen){
+  const out = [];
+  for(const it of items){
+    const key = it.title.slice(0,20);
+    if(!it.title || seen.has(key)) continue;
+    seen.add(key);
+    out.push(it);
+  }
+  return out;
+}
+
+async function fetchNationalNews(){
+  document.getElementById('national-news').innerHTML = '<p class="loading">取得中…</p>';
+  try{
+    const url = 'https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja';
+    const items = await fetchRss(url);
+    const cutoff = Date.now() - HOURS_48;
+    const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), new Set()).slice(0,8);
+    document.getElementById('national-news').innerHTML = fresh.length
+      ? '<ul class="news-list">' + fresh.map(n=>`<li>${n.title}</li>`).join('') + '</ul>'
+      : '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
+  }catch(e){
+    console.error(e);
+    document.getElementById('national-news').innerHTML = '<p class="error-msg">全国のニュースを取得できませんでした。更新ボタンで再試行してください。</p>';
+  }
+}
+
+async function fetchAkitaNews(){
+  document.getElementById('local-news').innerHTML = '<p class="loading">取得中…</p>';
+  const queries = ['インスペック株式会社', '仙北市', '大仙市', '横手市', '秋田県'];
+  const cutoff = Date.now() - HOURS_48;
+  const seen = new Set();
+  const collected = [];
+  try{
+    for(const q of queries){
+      if(collected.length >= 8) break;
+      const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:2d')}&hl=ja&gl=JP&ceid=JP:ja`;
+      try{
+        const items = await fetchRss(url);
+        const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), seen);
+        for(const it of fresh){
+          if(collected.length >= 8) break;
+          collected.push(it);
+        }
+      }catch(e){ console.error('akita query failed:', q, e); }
+    }
+    document.getElementById('local-news').innerHTML = collected.length
+      ? '<ul class="news-list">' + collected.map(n=>`<li>${n.title}</li>`).join('') + '</ul>'
+      : '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
+    const now = jstNow();
+    document.getElementById('news-updated').textContent =
+      `最終更新 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  }catch(e){
+    console.error(e);
+    document.getElementById('local-news').innerHTML = '<p class="error-msg">秋田のニュースを取得できませんでした。更新ボタンで再試行してください。</p>';
+  }
+}
+
+async function fetchMarket(){
+  document.getElementById('market-data').innerHTML = '<p class="loading">取得中…</p>';
+  const rows = { nikkei225:'-', usdjpy:'-', eurjpy:'-', cnyjpy:'-', twdjpy:'-' };
+
+  try{
+    const res = await fetch('https://open.er-api.com/v6/latest/JPY');
+    const data = await res.json();
+    if(data.result === 'success'){
+      const r = data.rates;
+      const fmt = v => (1/v).toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
+      rows.usdjpy = fmt(r.USD);
+      rows.eurjpy = fmt(r.EUR);
+      rows.cnyjpy = fmt(r.CNY);
+      rows.twdjpy = fmt(r.TWD);
+    }
+  }catch(e){ console.error('forex fetch failed', e); }
+
+  try{
+    const csv = await proxyFetch('https://stooq.com/q/l/?s=^nkx&f=sd2t2c&h&e=csv');
+    const line = csv.trim().split('\n')[1] || '';
+    const cols = line.split(',');
+    const close = Number(cols[3]);
+    if(close) rows.nikkei225 = close.toLocaleString('ja-JP',{maximumFractionDigits:2});
+  }catch(e){ console.error('nikkei fetch failed', e); }
+
+  const labels = [
+    ['日経平均', rows.nikkei225],
+    ['ドル/円', rows.usdjpy],
+    ['ユーロ/円', rows.eurjpy],
+    ['人民元/円', rows.cnyjpy],
+    ['台湾ドル/円', rows.twdjpy]
+  ];
+  document.getElementById('market-data').innerHTML = labels.map(([l,v])=>
+    `<div class="market-row"><span class="label">${l}</span><span class="value">${v}</span></div>`
+  ).join('');
+}
+
+function cleanWikiText(line){
+  return line
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'')
+    .replace(/<ref[^>]*\/>/g,'')
+    .replace(/\{\{[^{}]*\}\}/g,'')
+    .replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g,'$2')
+    .replace(/\[\[([^\]]*)\]\]/g,'$1')
+    .replace(/'''?/g,'')
+    .replace(/^\*+\s*/,'')
+    .trim();
+}
+
+async function fetchTodayEvents(){
+  document.getElementById('events-list').innerHTML = '<li>取得中…</li>';
+  try{
+    const now = jstNow();
+    const title = `${now.getMonth()+1}月${now.getDate()}日`;
+    const url = `https://ja.wikipedia.org/w/api.php?action=query&format=json&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(title)}&origin=*`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const pages = data.query.pages;
+    const page = pages[Object.keys(pages)[0]];
+    const rev = page?.revisions?.[0];
+    const content = rev?.slots?.main?.['*'] ?? rev?.['*'] ?? '';
+    const m = content.match(/==\s*できごと\s*==([\s\S]*?)\n==/);
+    const events = m
+      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(cleanWikiText).filter(Boolean)
+      : [];
+    const picked = events.slice(0,2);
+    document.getElementById('events-list').innerHTML = picked.length
+      ? picked.map(e=>`<li>${e}</li>`).join('')
+      : '<li>情報なし</li>';
+  }catch(e){
+    console.error(e);
+    document.getElementById('events-list').innerHTML = '<li>取得できませんでした</li>';
+  }
+}
+
+async function fetchNewsAndMarket(){
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  await Promise.all([fetchNationalNews(), fetchAkitaNews(), fetchMarket(), fetchTodayEvents()]);
+  btn.disabled = false;
+}
+document.getElementById('refresh-btn').addEventListener('click', fetchNewsAndMarket);
+fetchNewsAndMarket();
+</script>
+</body>
+</html>
