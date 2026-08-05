@@ -315,9 +315,11 @@ fetchWeather();
 setInterval(fetchWeather, 10*60*1000);
 
 const HOURS_48 = 48*60*60*1000;
+const OWN_PROXY_BASE = 'https://dashboard-proxy-khynv83fb-sakura-project.vercel.app/api/proxy?url=';
 
 async function proxyFetch(targetUrl){
   const builders = [
+    u => OWN_PROXY_BASE + encodeURIComponent(u),
     u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
     u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
   ];
