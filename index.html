@@ -132,11 +132,33 @@
     align-items:center;
     justify-content:space-between;
   }
-  .news-list{list-style:none;margin:0;padding:0;font-size:14px;line-height:2;}
-  .news-list li{border-bottom:0.5px dashed var(--line);padding:6px 0;}
+  .news-list{list-style:none;margin:0;padding:0;font-size:14px;}
+  .news-list li{border-bottom:0.5px dashed var(--line);}
   .news-list li:last-child{border-bottom:none;}
-  .news-list li::before{content:"➤ ";color:var(--sakura);}
-  .news-card.local .news-list li::before{color:var(--moss);}
+  .news-list a{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    padding:7px 0;
+    color:inherit;
+    text-decoration:none;
+  }
+  .news-list a:hover .news-title{text-decoration:underline;}
+  .news-title{
+    flex:1;
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .news-title::before{content:"➤ ";color:var(--sakura);}
+  .news-card.local .news-title::before{color:var(--moss);}
+  .news-date{
+    flex-shrink:0;
+    font-size:11px;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
 
   .refresh-btn{
     border:0.5px solid var(--line);
@@ -152,10 +174,13 @@
   .refresh-btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 
   .market-card{grid-area:market;background:var(--gold-bg);border-left:3px solid var(--gold);border-radius:0 6px 6px 0;}
-  .market-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:0.5px solid var(--line);font-variant-numeric:tabular-nums;}
+  .market-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0;border-bottom:0.5px solid var(--line);font-variant-numeric:tabular-nums;}
   .market-row:last-child{border-bottom:none;}
-  .market-row .label{color:var(--ink-soft);}
-  .market-row .value{font-weight:500;color:var(--ink);}
+  .market-row .label{color:var(--ink-soft);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .market-row .value{font-weight:500;color:var(--ink);text-align:right;min-width:76px;}
+  .market-row .diff{text-align:right;min-width:66px;}
+  .diff-pos{color:#2E7D4F;}
+  .diff-neg{color:#C0392B;}
 
   .forecast-card{grid-area:forecast;}
   .hour-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:4px 0;color:var(--muted);}
@@ -343,6 +368,23 @@ function stripSource(title){
   return title.replace(/\s-\s[^-]+$/, '').trim();
 }
 
+function esc(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatNewsDate(d){
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`;
+}
+
+function renderNewsList(containerId, items){
+  const html = items.map(it=>{
+    const dateStr = it.pubDate ? formatNewsDate(it.pubDate) : '';
+    return `<li><a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer"><span class="news-title">${esc(it.title)}</span><span class="news-date">${dateStr}</span></a></li>`;
+  }).join('');
+  document.getElementById(containerId).innerHTML = `<ul class="news-list">${html}</ul>`;
+}
+
 async function fetchRss(url){
   const xmlText = await proxyFetch(url);
   const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
@@ -350,7 +392,8 @@ async function fetchRss(url){
   return Array.from(xml.querySelectorAll('item')).map(it=>{
     const title = (it.querySelector('title')?.textContent || '').trim();
     const pubDateStr = it.querySelector('pubDate')?.textContent || '';
-    return { title: stripSource(title), pubDate: pubDateStr ? new Date(pubDateStr) : null };
+    const link = (it.querySelector('link')?.textContent || '').trim();
+    return { title: stripSource(title), pubDate: pubDateStr ? new Date(pubDateStr) : null, link };
   });
 }
 
@@ -372,9 +415,8 @@ async function fetchNationalNews(){
     const items = await fetchRss(url);
     const cutoff = Date.now() - HOURS_48;
     const fresh = dedupe(items.filter(it=>it.pubDate && it.pubDate.getTime()>=cutoff), new Set()).slice(0,8);
-    document.getElementById('national-news').innerHTML = fresh.length
-      ? '<ul class="news-list">' + fresh.map(n=>`<li>${n.title}</li>`).join('') + '</ul>'
-      : '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
+    if(fresh.length) renderNewsList('national-news', fresh);
+    else document.getElementById('national-news').innerHTML = '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
   }catch(e){
     console.error(e);
     document.getElementById('national-news').innerHTML = '<p class="error-msg">全国のニュースを取得できませんでした。更新ボタンで再試行してください。</p>';
@@ -400,9 +442,8 @@ async function fetchAkitaNews(){
         }
       }catch(e){ console.error('akita query failed:', q, e); }
     }
-    document.getElementById('local-news').innerHTML = collected.length
-      ? '<ul class="news-list">' + collected.map(n=>`<li>${n.title}</li>`).join('') + '</ul>'
-      : '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
+    if(collected.length) renderNewsList('local-news', collected);
+    else document.getElementById('local-news').innerHTML = '<p class="loading">過去48時間以内のニュースが見つかりませんでした。</p>';
     const now = jstNow();
     document.getElementById('news-updated').textContent =
       `最終更新 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -412,40 +453,73 @@ async function fetchAkitaNews(){
   }
 }
 
+function fmtNum(v){
+  return Number(v).toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function marketRowHtml(label, price, diff){
+  const priceStr = price!=null ? fmtNum(price) : '-';
+  let diffHtml = '<span class="diff"></span>';
+  if(diff!=null){
+    const sign = diff >= 0 ? '+' : '';
+    const cls = diff >= 0 ? 'diff-pos' : 'diff-neg';
+    diffHtml = `<span class="diff ${cls}">${sign}${fmtNum(diff)}</span>`;
+  }
+  return `<div class="market-row"><span class="label">${esc(label)}</span><span class="value">${priceStr}</span>${diffHtml}</div>`;
+}
+
+async function fetchYahooQuote(symbol){
+  const json = await proxyFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`);
+  const data = JSON.parse(json);
+  const meta = data?.chart?.result?.[0]?.meta;
+  const price = meta?.regularMarketPrice;
+  const prevClose = meta?.chartPreviousClose ?? meta?.previousClose;
+  if(price == null) throw new Error('no price for ' + symbol);
+  return { price, diff: prevClose != null ? price - prevClose : null };
+}
+
 async function fetchMarket(){
   document.getElementById('market-data').innerHTML = '<p class="loading">取得中…</p>';
-  const rows = { nikkei225:'-', usdjpy:'-', eurjpy:'-', cnyjpy:'-', twdjpy:'-' };
 
-  try{
-    const res = await fetch('https://open.er-api.com/v6/latest/JPY');
-    const data = await res.json();
-    if(data.result === 'success'){
-      const r = data.rates;
-      const fmt = v => (1/v).toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
-      rows.usdjpy = fmt(r.USD);
-      rows.eurjpy = fmt(r.EUR);
-      rows.cnyjpy = fmt(r.CNY);
-      rows.twdjpy = fmt(r.TWD);
-    }
-  }catch(e){ console.error('forex fetch failed', e); }
-
-  try{
-    const json = await proxyFetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EN225?interval=1d&range=5d');
-    const data = JSON.parse(json);
-    const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
-    if(price) rows.nikkei225 = Number(price).toLocaleString('ja-JP',{maximumFractionDigits:2});
-  }catch(e){ console.error('nikkei fetch failed', e); }
-
-  const labels = [
-    ['日経平均', rows.nikkei225],
-    ['ドル/円', rows.usdjpy],
-    ['ユーロ/円', rows.eurjpy],
-    ['人民元/円', rows.cnyjpy],
-    ['台湾ドル/円', rows.twdjpy]
+  const items = [
+    { label:'日経平均', symbol:'^N225' },
+    { label:'インスペック(6656)', symbol:'6656.T' },
+    { label:'ドル/円', symbol:'JPY=X' },
+    { label:'ユーロ/円', symbol:'EURJPY=X' },
+    { label:'人民元/円', symbol:'CNYJPY=X' },
+    { label:'台湾ドル/円', symbol:'TWDJPY=X' }
   ];
-  document.getElementById('market-data').innerHTML = labels.map(([l,v])=>
-    `<div class="market-row"><span class="label">${l}</span><span class="value">${v}</span></div>`
-  ).join('');
+
+  const results = [];
+  for(const it of items){
+    try{
+      const { price, diff } = await fetchYahooQuote(it.symbol);
+      results.push({ label: it.label, price, diff });
+    }catch(e){
+      console.error('market fetch failed:', it.symbol, e);
+      results.push({ label: it.label, price: null, diff: null });
+    }
+  }
+
+  const needsFallback = results.slice(2).some(r => r.price == null);
+  if(needsFallback){
+    try{
+      const res = await fetch('https://open.er-api.com/v6/latest/JPY');
+      const data = await res.json();
+      if(data.result === 'success'){
+        const r = data.rates;
+        const codes = ['USD','EUR','CNY','TWD'];
+        for(let i=0;i<4;i++){
+          if(results[2+i].price == null && r[codes[i]]){
+            results[2+i].price = 1 / r[codes[i]];
+          }
+        }
+      }
+    }catch(e){ console.error('forex fallback failed', e); }
+  }
+
+  document.getElementById('market-data').innerHTML =
+    results.map(r => marketRowHtml(r.label, r.price, r.diff)).join('');
 }
 
 function cleanWikiText(line){
