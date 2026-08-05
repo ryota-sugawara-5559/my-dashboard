@@ -427,11 +427,10 @@ async function fetchMarket(){
   }catch(e){ console.error('forex fetch failed', e); }
 
   try{
-    const csv = await proxyFetch('https://stooq.com/q/l/?s=^nkx&f=sd2t2c&h&e=csv');
-    const line = csv.trim().split('\n')[1] || '';
-    const cols = line.split(',');
-    const close = Number(cols[3]);
-    if(close) rows.nikkei225 = close.toLocaleString('ja-JP',{maximumFractionDigits:2});
+    const json = await proxyFetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EN225?interval=1d&range=5d');
+    const data = JSON.parse(json);
+    const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+    if(price) rows.nikkei225 = Number(price).toLocaleString('ja-JP',{maximumFractionDigits:2});
   }catch(e){ console.error('nikkei fetch failed', e); }
 
   const labels = [
