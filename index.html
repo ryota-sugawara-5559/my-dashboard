@@ -136,6 +136,8 @@
   .events-card{background:var(--moss-bg);}
   .events-list{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.9;color:var(--ink);}
   .events-list li::before{content:"◆ ";color:var(--moss);}
+  .events-list a{color:inherit;text-decoration:none;}
+  .events-list a:hover{text-decoration:underline;}
 
   .news-card{grid-area:national;}
   .news-card.local{grid-area:local;}
@@ -291,7 +293,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 19</p>
+  <p class="version-tag">Dashboard 20</p>
 </div>
 
 <script>
@@ -308,6 +310,17 @@ const iconMap = {
   95:'ic-thunder',96:'ic-thunder',99:'ic-thunder'
 };
 function iconFor(code){ return iconMap[code] || 'ic-cloud'; }
+
+const WEATHER_COLORS = {
+  'ic-sun': '#E08A2E',
+  'ic-sun-cloud': '#E0972E',
+  'ic-cloud': '#8A8F98',
+  'ic-fog': '#A9AFB6',
+  'ic-rain': '#5FA8D3',
+  'ic-snow': '#B9C2CA',
+  'ic-thunder': '#6E70A6'
+};
+function iconColor(id){ return WEATHER_COLORS[id] || '#8A8F98'; }
 
 function jstNow(){
   return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Tokyo'}));
@@ -350,7 +363,10 @@ async function fetchWeather(){
     const data = await res.json();
 
     const cur = data.current;
-    document.getElementById('weather-icon').innerHTML = `<use href="#${iconFor(cur.weather_code)}"></use>`;
+    const curIcon = iconFor(cur.weather_code);
+    const weatherIconEl = document.getElementById('weather-icon');
+    weatherIconEl.innerHTML = `<use href="#${curIcon}"></use>`;
+    weatherIconEl.style.color = iconColor(curIcon);
     document.getElementById('weather-temp').textContent = `${Math.round(cur.temperature_2m)}℃`;
     document.getElementById('weather-sub').textContent = `湿度 ${Math.round(cur.relative_humidity_2m)}%`;
 
@@ -364,7 +380,8 @@ async function fetchWeather(){
       const h = parseInt(t.slice(11,13),10);
       if(h % 3 !== 0) return;
       const future = h >= curHour;
-      hourlyHtml += `<div class="hour-row ${future?'future':''}"><span class="t">${String(h).padStart(2,'0')}:00</span><svg><use href="#${iconFor(data.hourly.weather_code[i])}"></use></svg><span class="temp">${Math.round(data.hourly.temperature_2m[i])}℃</span></div>`;
+      const hIcon = iconFor(data.hourly.weather_code[i]);
+      hourlyHtml += `<div class="hour-row ${future?'future':''}"><span class="t">${String(h).padStart(2,'0')}:00</span><svg style="color:${iconColor(hIcon)}"><use href="#${hIcon}"></use></svg><span class="temp">${Math.round(data.hourly.temperature_2m[i])}℃</span></div>`;
     });
     document.getElementById('hourly-forecast').innerHTML = hourlyHtml;
 
@@ -373,7 +390,8 @@ async function fetchWeather(){
     for(let d=1; d<data.daily.time.length; d++){
       const dt = new Date(data.daily.time[d]+'T00:00:00');
       const label = `${dt.getMonth()+1}/${dt.getDate()}(${dayNames[dt.getDay()]})`;
-      dailyHtml += `<div class="day-row"><span class="d">${label}</span><svg><use href="#${iconFor(data.daily.weather_code[d])}"></use></svg><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span></div>`;
+      const dIcon = iconFor(data.daily.weather_code[d]);
+      dailyHtml += `<div class="day-row"><span class="d">${label}</span><svg style="color:${iconColor(dIcon)}"><use href="#${dIcon}"></use></svg><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span></div>`;
     }
     document.getElementById('daily-forecast').innerHTML = dailyHtml;
   }catch(e){
@@ -590,6 +608,7 @@ async function fetchTodayEvents(){
   try{
     const now = jstNow();
     const title = `${now.getMonth()+1}月${now.getDate()}日`;
+    const pageUrl = `https://ja.wikipedia.org/wiki/${encodeURIComponent(title)}`;
     const url = `https://ja.wikipedia.org/w/api.php?action=query&format=json&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(title)}&origin=*`;
     const res = await fetch(url);
     const data = await res.json();
@@ -603,7 +622,7 @@ async function fetchTodayEvents(){
       : [];
     const picked = events.slice(0,2);
     document.getElementById('events-list').innerHTML = picked.length
-      ? picked.map(e=>`<li>${e}</li>`).join('')
+      ? picked.map(e=>`<li><a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(e)}</a></li>`).join('')
       : '<li>情報なし</li>';
   }catch(e){
     console.error(e);
