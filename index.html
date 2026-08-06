@@ -27,6 +27,19 @@
     --text:#23262B;
     --muted:#6B6A63;
   }
+
+  body[data-season="spring"]{
+    --paper:#F3EEE2; --sakura:#B9647F; --sakura-bg:#F5E6EA; --gold:#A8792F; --gold-bg:#F3E9D6;
+  }
+  body[data-season="summer"]{
+    --paper:#EFF4E6; --sakura:#4F8A5B; --sakura-bg:#E2EEDF; --gold:#7A9A3D; --gold-bg:#E8F0D8;
+  }
+  body[data-season="autumn"]{
+    --paper:#F6ECDC; --sakura:#C1682E; --sakura-bg:#F6E1C8; --gold:#B8862E; --gold-bg:#F2E6C6;
+  }
+  body[data-season="winter"]{
+    --paper:#EAF1F5; --sakura:#5E85A8; --sakura-bg:#E3EDF4; --gold:#6E8CA0; --gold-bg:#E4EEF2;
+  }
   *{box-sizing:border-box;}
   html{overflow-x:hidden;}
   html,body{margin:0;padding:0;width:100%;}
@@ -278,7 +291,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 18</p>
+  <p class="version-tag">Dashboard 19</p>
 </div>
 
 <script>
@@ -310,7 +323,25 @@ function updateClock(){
 }
 updateClock();
 setInterval(updateClock, 1000);
-setInterval(()=>location.reload(), 3*60*1000);
+
+function scheduleNextReload(){
+  const now = new Date();
+  let minutesToNext = 10 - (now.getMinutes() % 10);
+  if(minutesToNext === 0) minutesToNext = 10;
+  const next = new Date(now);
+  next.setMinutes(now.getMinutes() + minutesToNext, 0, 0);
+  const delay = next.getTime() - now.getTime();
+  setTimeout(()=>location.reload(), delay);
+}
+scheduleNextReload();
+
+const SEASONS = ['spring','summer','autumn','winter'];
+(function applySeasonTheme(){
+  let idx = parseInt(localStorage.getItem('tagitsuse_season_idx') || '0', 10);
+  if(isNaN(idx) || idx < 0) idx = 0;
+  document.body.setAttribute('data-season', SEASONS[idx % SEASONS.length]);
+  localStorage.setItem('tagitsuse_season_idx', String((idx + 1) % SEASONS.length));
+})();
 
 async function fetchWeather(){
   try{
