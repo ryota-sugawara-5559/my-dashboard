@@ -293,7 +293,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 20</p>
+  <p class="version-tag">Dashboard 21</p>
 </div>
 
 <script>
@@ -603,6 +603,32 @@ function cleanWikiText(line){
     .trim();
 }
 
+function parseKinenbiLine(rawLine){
+  let line = rawLine.replace(/^\*+\s*/, '');
+  line = line.replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'').replace(/<ref[^>]*\/>/g,'');
+
+  let name = '';
+  let rest = line;
+
+  let m = line.match(/^\s*(?:\{\{[^{}]*\}\}\s*)?'{0,3}\[\[([^\]|]*)(?:\|([^\]]*))?\]\]'{0,3}/);
+  if(m){
+    const candidates = [m[2], m[1]].filter(Boolean);
+    name = candidates.find(c => /の日|デー/.test(c)) || candidates[0] || '';
+    rest = line.slice(m[0].length);
+  }else{
+    let m2 = line.match(/^\s*'''([^']+)'''/);
+    if(m2){
+      name = m2[1].trim();
+      rest = line.slice(m2[0].length);
+    }
+  }
+  if(!name) return null;
+  if(!/の日|デー$/.test(name)) return null;
+
+  rest = cleanWikiText(rest).replace(/^[\s。、\-–—:：]+/, '').trim();
+  return { name: cleanWikiText(name), desc: rest };
+}
+
 async function fetchTodayEvents(){
   document.getElementById('events-list').innerHTML = '<li>取得中…</li>';
   try{
@@ -616,13 +642,16 @@ async function fetchTodayEvents(){
     const page = pages[Object.keys(pages)[0]];
     const rev = page?.revisions?.[0];
     const content = rev?.slots?.main?.['*'] ?? rev?.['*'] ?? '';
-    const m = content.match(/==\s*できごと\s*==([\s\S]*?)\n==/);
-    const events = m
-      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(cleanWikiText).filter(Boolean)
+    const m = content.match(/==\s*記念日[^=\n]*==([\s\S]*?)\n==/);
+    const items = m
+      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(parseKinenbiLine).filter(Boolean)
       : [];
-    const picked = events.slice(0,2);
+    const picked = items.slice(0,3);
     document.getElementById('events-list').innerHTML = picked.length
-      ? picked.map(e=>`<li><a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(e)}</a></li>`).join('')
+      ? picked.map(it=>{
+          const text = it.desc ? `${it.name}:${it.desc}` : it.name;
+          return `<li><a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a></li>`;
+        }).join('')
       : '<li>情報なし</li>';
   }catch(e){
     console.error(e);
