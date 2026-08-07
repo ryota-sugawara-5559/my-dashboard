@@ -292,7 +292,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 22</p>
+  <p class="version-tag">Dashboard 23</p>
 </div>
 
 <script>
@@ -602,30 +602,19 @@ function cleanWikiText(line){
     .trim();
 }
 
-function parseKinenbiLine(rawLine){
-  let line = rawLine.replace(/^\*+\s*/, '');
-  line = line.replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'').replace(/<ref[^>]*\/>/g,'');
-
-  let name = '';
-  let rest = line;
-
-  let m = line.match(/^\s*(?:\{\{[^{}]*\}\}\s*)?'{0,3}\[\[([^\]|]*)(?:\|([^\]]*))?\]\]'{0,3}/);
-  if(m){
-    const candidates = [m[2], m[1]].filter(Boolean);
-    name = candidates.find(c => /の日|デー/.test(c)) || candidates[0] || '';
-    rest = line.slice(m[0].length);
-  }else{
-    let m2 = line.match(/^\s*'''([^']+)'''/);
-    if(m2){
-      name = m2[1].trim();
-      rest = line.slice(m2[0].length);
-    }
+function extractKinenbiNames(sectionText){
+  const text = sectionText
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'')
+    .replace(/<ref[^>]*\/>/g,'');
+  const names = [];
+  const re = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
+  let match;
+  while((match = re.exec(text)) !== null){
+    const candidates = [match[2], match[1]].filter(Boolean).map(s=>s.trim());
+    const name = candidates.find(c => /(の日|デー|記念日)$/.test(c));
+    if(name) names.push(cleanWikiText(name));
   }
-  if(!name) return null;
-  if(!/の日|デー$/.test(name)) return null;
-
-  rest = cleanWikiText(rest).replace(/^[\s。、\-–—:：]+/, '').trim();
-  return { name: cleanWikiText(name), desc: rest };
+  return names;
 }
 
 async function fetchTodayEvents(){
@@ -644,7 +633,7 @@ async function fetchTodayEvents(){
     const content = rev?.slots?.main?.['*'] ?? rev?.['*'] ?? '';
     const m = content.match(/==\s*記念日[^=\n]*==([\s\S]*?)\n==/);
     let names = m
-      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(parseKinenbiLine).filter(Boolean).map(it=>it.name)
+      ? extractKinenbiNames(m[1])
       : [];
     names = Array.from(new Set(names));
 
