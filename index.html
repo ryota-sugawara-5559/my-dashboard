@@ -292,7 +292,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 23</p>
+  <p class="version-tag">Dashboard 24</p>
 </div>
 
 <script>
@@ -610,9 +610,9 @@ function extractKinenbiNames(sectionText){
   const re = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
   let match;
   while((match = re.exec(text)) !== null){
-    const candidates = [match[2], match[1]].filter(Boolean).map(s=>s.trim());
+    const candidates = [match[2], match[1]].filter(Boolean).map(s=>cleanWikiText(s.trim()));
     const name = candidates.find(c => /(の日|デー|記念日)$/.test(c));
-    if(name) names.push(cleanWikiText(name));
+    if(name) names.push(name);
   }
   return names;
 }
@@ -631,7 +631,7 @@ async function fetchTodayEvents(){
     const page = pages[Object.keys(pages)[0]];
     const rev = page?.revisions?.[0];
     const content = rev?.slots?.main?.['*'] ?? rev?.['*'] ?? '';
-    const m = content.match(/==\s*記念日[^=\n]*==([\s\S]*?)\n==/);
+    const m = content.match(/==\s*記念日[^=\n]*==([\s\S]*?)\n==(?!=)/);
     let names = m
       ? extractKinenbiNames(m[1])
       : [];
