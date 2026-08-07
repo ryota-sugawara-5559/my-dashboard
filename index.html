@@ -134,10 +134,9 @@
   .weather-sub{font-size:13px;color:var(--ink-soft);margin-top:2px;}
 
   .events-card{background:var(--moss-bg);}
-  .events-list{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.9;color:var(--ink);}
-  .events-list li::before{content:"◆ ";color:var(--moss);}
-  .events-list a{color:inherit;text-decoration:none;}
-  .events-list a:hover{text-decoration:underline;}
+  .kinenbi-text{margin:0;font-size:14px;line-height:1.8;color:var(--ink);}
+  .kinenbi-text a{color:inherit;text-decoration:none;}
+  .kinenbi-text a:hover{text-decoration:underline;}
 
   .news-card{grid-area:national;}
   .news-card.local{grid-area:local;}
@@ -266,7 +265,7 @@
 
       <div class="card events-card">
         <p class="card-eyebrow">今日は何の日</p>
-        <ul class="events-list" id="events-list"><li>取得中…</li></ul>
+        <p class="kinenbi-text" id="events-list">取得中…</p>
       </div>
     </div>
 
@@ -293,7 +292,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 21</p>
+  <p class="version-tag">Dashboard 22</p>
 </div>
 
 <script>
@@ -630,7 +629,8 @@ function parseKinenbiLine(rawLine){
 }
 
 async function fetchTodayEvents(){
-  document.getElementById('events-list').innerHTML = '<li>取得中…</li>';
+  const container = document.getElementById('events-list');
+  container.textContent = '取得中…';
   try{
     const now = jstNow();
     const title = `${now.getMonth()+1}月${now.getDate()}日`;
@@ -643,19 +643,44 @@ async function fetchTodayEvents(){
     const rev = page?.revisions?.[0];
     const content = rev?.slots?.main?.['*'] ?? rev?.['*'] ?? '';
     const m = content.match(/==\s*記念日[^=\n]*==([\s\S]*?)\n==/);
-    const items = m
-      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(parseKinenbiLine).filter(Boolean)
+    let names = m
+      ? m[1].split('\n').filter(l=>l.trim().startsWith('*')).map(parseKinenbiLine).filter(Boolean).map(it=>it.name)
       : [];
-    const picked = items.slice(0,3);
-    document.getElementById('events-list').innerHTML = picked.length
-      ? picked.map(it=>{
-          const text = it.desc ? `${it.name}:${it.desc}` : it.name;
-          return `<li><a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a></li>`;
-        }).join('')
-      : '<li>情報なし</li>';
+    names = Array.from(new Set(names));
+
+    if(names.length === 0){
+      container.textContent = '情報なし';
+      return;
+    }
+
+    for(let i=names.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [names[i],names[j]] = [names[j],names[i]];
+    }
+
+    const buildHtml = list => list
+      .map(n=>`<a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`)
+      .join('、');
+
+    const MAX_HEIGHT = 108;
+    const minCount = Math.min(5, names.length);
+    const maxCount = Math.min(10, names.length);
+
+    let chosen = names.slice(0, minCount);
+    container.innerHTML = buildHtml(chosen);
+    for(let n = minCount + 1; n <= maxCount; n++){
+      const candidate = names.slice(0, n);
+      container.innerHTML = buildHtml(candidate);
+      if(container.scrollHeight <= MAX_HEIGHT){
+        chosen = candidate;
+      }else{
+        container.innerHTML = buildHtml(chosen);
+        break;
+      }
+    }
   }catch(e){
     console.error(e);
-    document.getElementById('events-list').innerHTML = '<li>取得できませんでした</li>';
+    container.textContent = '取得できませんでした';
   }
 }
 
