@@ -292,7 +292,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 25</p>
+  <p class="version-tag">Dashboard 26</p>
 </div>
 
 <script>
@@ -359,7 +359,9 @@ async function fetchWeather(){
   try{
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=3`;
     const res = await fetch(url);
+    if(!res.ok) throw new Error('Open-Meteo status ' + res.status);
     const data = await res.json();
+    if(!data.current || !data.daily || !data.hourly) throw new Error('Open-Meteo returned incomplete data');
 
     const cur = data.current;
     const curIcon = iconFor(cur.weather_code);
@@ -393,13 +395,22 @@ async function fetchWeather(){
       dailyHtml += `<div class="day-row"><span class="d">${label}</span><svg style="color:${iconColor(dIcon)}"><use href="#${dIcon}"></use></svg><span class="temps">${Math.round(data.daily.temperature_2m_max[d])}° / ${Math.round(data.daily.temperature_2m_min[d])}°</span></div>`;
     }
     document.getElementById('daily-forecast').innerHTML = dailyHtml;
+    return true;
   }catch(e){
     console.error(e);
     document.getElementById('weather-sub').textContent = '天気を取得できませんでした';
+    return false;
   }
 }
-fetchWeather();
-setInterval(fetchWeather, 10*60*1000);
+
+async function fetchWeatherWithRetry(){
+  const ok = await fetchWeather();
+  if(!ok){
+    setTimeout(fetchWeather, 15000);
+  }
+}
+fetchWeatherWithRetry();
+setInterval(fetchWeatherWithRetry, 10*60*1000);
 
 const HOURS_48 = 48*60*60*1000;
 const OWN_PROXY_BASE = 'https://dashboard-proxy-khynv83fb-sakura-project.vercel.app/api/proxy?url=';
