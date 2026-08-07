@@ -292,7 +292,7 @@
     </div>
   </div>
 
-  <p class="version-tag">Dashboard 24</p>
+  <p class="version-tag">Dashboard 25</p>
 </div>
 
 <script>
@@ -602,19 +602,33 @@ function cleanWikiText(line){
     .trim();
 }
 
-function extractKinenbiNames(sectionText){
-  const text = sectionText
-    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'')
-    .replace(/<ref[^>]*\/>/g,'');
-  const names = [];
-  const re = /\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g;
-  let match;
-  while((match = re.exec(text)) !== null){
-    const candidates = [match[2], match[1]].filter(Boolean).map(s=>cleanWikiText(s.trim()));
-    const name = candidates.find(c => /(の日|デー|記念日)$/.test(c));
-    if(name) names.push(name);
+const GENERIC_PHRASES = ['この日','その日','当日','翌日','前日','同日','昨日','明日','毎日','終日','後日','ある日','先日','初日'];
+function isGenericPhrase(name){
+  for(const w of GENERIC_PHRASES){
+    if(name === w) return true;
+    if(name.endsWith(w) && (name.length - w.length) <= 2) return true;
   }
-  return names;
+  return false;
+}
+
+function extractKinenbiNames(sectionText){
+  const flat = cleanWikiText(sectionText);
+  const DELIM = /[\s\u3000()（）「」『』。、\-–—:：0-9年\[\]\/／,，]/;
+  const names = [];
+  const suffixRe = /(の日|デー|記念日)/g;
+  let match;
+  while((match = suffixRe.exec(flat)) !== null){
+    const endIdx = match.index + match[0].length;
+    let i = match.index;
+    while(i > 0 && !DELIM.test(flat[i-1]) && (match.index - i) < 18){
+      i--;
+    }
+    const name = flat.slice(i, endIdx).trim();
+    if(name && name.length >= 2 && name.length <= 26 && !isGenericPhrase(name)){
+      names.push(name);
+    }
+  }
+  return Array.from(new Set(names));
 }
 
 async function fetchTodayEvents(){
